@@ -1,4 +1,4 @@
-FROM alpine:3.24.1
+FROM alpine:3.25.1
 
 LABEL org.opencontainers.image.title="Azure DNS Forwarder" \
       org.opencontainers.image.description="A lightweight containerized DNS forwarder for Azure Virtual Networks and Private Link resources." \
@@ -12,6 +12,16 @@ LABEL org.opencontainers.image.title="Azure DNS Forwarder" \
 RUN apk upgrade --no-cache \
     && apk add --no-cache dnsmasq
 
+COPY --chmod=0755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+
+ENV DNS_UPSTREAM=168.63.129.16 \
+    DNS_PORT=53 \
+    DNS_CACHE_SIZE=1000 \
+    DNS_LOG_QUERIES=false
+
 EXPOSE 53/udp 53/tcp
-ENTRYPOINT ["dnsmasq", "--no-daemon", "--no-hosts", "--no-resolv", "--server"]
-CMD ["168.63.129.16"]
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \
+    CMD nc -z 127.0.0.1 "$DNS_PORT" || exit 1
+
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]

@@ -1,14 +1,22 @@
 version: 2
 updates:
+  # "fix" commits make Release Please cut a patch release with the new base image
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
       interval: "weekly"
     commit-message:
-      prefix: "deps"
+      prefix: "fix"
       include: "scope"
-  
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
