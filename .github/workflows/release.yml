@@ -16,22 +16,33 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
 
-    # Release Please opens the release PR with GITHUB_TOKEN, so the repository
-    # setting "Allow GitHub Actions to create and approve pull requests" must be on.
     permissions:
-      contents: write
-      issues: write
-      pull-requests: write
+      contents: read
 
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
 
     steps:
+      # An App token, not GITHUB_TOKEN: the enterprise doesn't let GITHUB_TOKEN
+      # open pull requests, and PRs made with it wouldn't start CI either.
+      - name: App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+
+      # Pinned to a commit: this third-party action gets a token that can write
+      # to the repo. Dependabot bumps the SHA and the version comment together.
       - name: Run Release Please
         id: release
-        uses: googleapis/release-please-action@v5
+        uses: googleapis/release-please-action@551209b7dd10cb61b2fbcdce28aa097d1e689759 # v5.0.3
         with:
+          token: ${{ steps.app-token.outputs.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
